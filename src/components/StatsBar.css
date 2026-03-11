@@ -1,0 +1,40 @@
+.stats-bar {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+}
+
+.stat-card {
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(10px);
+  padding: 1rem 2rem;
+  border-radius: 12px;
+  color: white;
+  text-align: center;
+}
+
+.stat-number {
+  font-size: 2rem;
+  font-weight: bold;
+}
+
+.stat-label {
+  font-size: 0.9rem;
+  opacity: 0.9;
+}
+
+@media (max-width: 600px) {
+  .stats-bar {
+    gap: 1rem;
+  }
+
+  .stat-card {
+    padding: 0.75rem 1.25rem;
+  }
+
+  .stat-number {
+    font-size: 1.5rem;
+  }
+}

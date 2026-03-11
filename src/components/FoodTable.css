@@ -1,0 +1,59 @@
+.table-container {
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.food-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.food-table th,
+.food-table td {
+  padding: 1rem;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+}
+
+.food-table th {
+  background: #667eea;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.2s;
+}
+
+.food-table th:hover {
+  background: #5a6fd6;
+}
+
+.food-table th.sorted {
+  background: #5a6fd6;
+}
+
+.sort-indicator {
+  font-size: 0.8em;
+}
+
+.food-table tbody tr:hover {
+  background: #f8f9fa;
+}
+
+.food-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+@media (max-width: 768px) {
+  .table-container {
+    overflow-x: auto;
+  }
+
+  .food-table th,
+  .food-table td {
+    padding: 0.75rem 0.5rem;
+    font-size: 0.9rem;
+  }
+}

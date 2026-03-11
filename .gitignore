@@ -1,0 +1,4 @@
+node_modules/
+dist/
+server/menu-cache.json
+.DS_Store

@@ -1,0 +1,84 @@
+.food-card {
+  background: white;
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.food-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+}
+
+.food-name {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 1rem;
+}
+
+.nutrients-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+.nutrient-item {
+  background: #f8f9fa;
+  padding: 0.75rem;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.nutrient-value {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #333;
+}
+
+.nutrient-label {
+  font-size: 0.75rem;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.nutrient-item.calories {
+  background: linear-gradient(135deg, rgba(255, 107, 107, 0.15), rgba(255, 107, 107, 0.05));
+}
+
+.nutrient-item.calories .nutrient-value {
+  color: #e74c3c;
+}
+
+.nutrient-item.protein {
+  background: linear-gradient(135deg, rgba(78, 205, 196, 0.15), rgba(78, 205, 196, 0.05));
+}
+
+.nutrient-item.protein .nutrient-value {
+  color: #00a896;
+}
+
+.nutrient-item.fiber {
+  background: linear-gradient(135deg, rgba(149, 225, 211, 0.15), rgba(149, 225, 211, 0.05));
+}
+
+.nutrient-item.fiber .nutrient-value {
+  color: #2ecc71;
+}
+
+.nutrient-item.fat {
+  background: linear-gradient(135deg, rgba(255, 217, 61, 0.15), rgba(255, 217, 61, 0.05));
+}
+
+.nutrient-item.fat .nutrient-value {
+  color: #f39c12;
+}
+
+.source {
+  margin-top: 1rem;
+  font-size: 0.7rem;
+  color: #999;
+  text-align: right;
+}
