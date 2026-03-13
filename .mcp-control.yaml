@@ -1,0 +1,13 @@
+---
+playwright: false
+capybara-chrome: false
+figma: false
+powerkid_rollbar: false
+react-native-logs: false
+context7: false
+electron: false
+ios-simulator: false
+oval: false
+coin_rollbar: false
+oval_rollbar: false
+android-mcp: false

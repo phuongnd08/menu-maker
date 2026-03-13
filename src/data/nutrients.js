@@ -46,6 +46,8 @@ export const nutrientsData = {
   ],
   nuts_seeds: [
     { name_vi: "Hạnh nhân", name_en: "Almonds (raw)", calories: 579, protein: 21.2, fiber: 12.5, fat: 49.9, source: "USDA" },
+    { name_vi: "Đậu phộng", name_en: "Peanuts (roasted)", calories: 567, protein: 25.8, fiber: 8.5, fat: 49.2, source: "USDA" },
+    { name_vi: "Hạt điều", name_en: "Cashews (roasted)", calories: 553, protein: 18.2, fiber: 3.3, fat: 43.9, source: "USDA" },
   ],
   vegetables: [
     { name_vi: "Rau muống", name_en: "Water Spinach", calories: 19, protein: 2.6, fiber: 2.1, fat: 0.2, source: "USDA" },
@@ -63,6 +65,7 @@ export const nutrientsData = {
     { name_vi: "Nấm hương", name_en: "Shiitake Mushroom", calories: 34, protein: 2.2, fiber: 2.5, fat: 0.5, source: "USDA" },
     { name_vi: "Dưa leo", name_en: "Cucumber", calories: 15, protein: 0.7, fiber: 0.5, fat: 0.1, source: "USDA" },
     { name_vi: "Xà lách", name_en: "Lettuce", calories: 15, protein: 1.4, fiber: 1.3, fat: 0.2, source: "USDA" },
+    { name_vi: "Bí đỏ", name_en: "Pumpkin (cooked)", calories: 26, protein: 1.0, fiber: 0.5, fat: 0.1, source: "USDA" },
   ],
   fruits: [
     { name_vi: "Chuối", name_en: "Banana", calories: 89, protein: 1.1, fiber: 2.6, fat: 0.3, source: "USDA" },

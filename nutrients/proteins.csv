@@ -1,0 +1,8 @@
+food_name,calories_per_100g,protein_per_100g,fiber_per_100g,fat_per_100g,source
+egg_boiled,155,12.7,0,10.7,USDA FoodData Central
+beef_lean_cooked,174,27.3,0,6.4,USDA FoodData Central (95% lean)
+pork_loin_cooked,192,26.5,0,8.8,USDA FoodData Central
+chicken_breast_cooked,165,31.0,0,3.6,USDA FoodData Central
+tofu_firm,145,17.3,2.3,8.7,USDA FoodData Central
+tilapia_cooked,128,26.2,0,2.7,USDA FoodData Central
+shrimp_cooked,119,23.0,0,2.0,USDA FoodData Central

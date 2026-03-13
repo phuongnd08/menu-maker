@@ -1,0 +1,5 @@
+food_name,calories_per_100g,protein_per_100g,fiber_per_100g,fat_per_100g,source
+white_rice_cooked,130,2.7,0.4,0.3,USDA FoodData Central
+sweet_potato_cooked,76,1.4,2.5,0.1,USDA FoodData Central
+corn_cooked,96,3.4,2.0,1.4,USDA FoodData Central
+rice_noodles_cooked,108,1.8,0.4,0.2,USDA FoodData Central
