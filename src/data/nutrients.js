@@ -7,6 +7,8 @@ export const nutrientsData = {
     { name_vi: "Bún Tươi", name_en: "Rice Noodles (cooked)", calories: 108, protein: 1.8, fiber: 0.4, fat: 0.2, source: "USDA" },
   ],
   proteins: [
+    // Protein powder
+    { name_vi: "Bột protein Amway", name_en: "Amway Protein Powder", calories: 370, protein: 80, fiber: 0, fat: 5, source: "Nutrilite", proteinType: "powder" },
     // Tofu
     { name_vi: "Đậu hũ", name_en: "Firm Tofu", calories: 145, protein: 17.3, fiber: 2.3, fat: 8.7, source: "USDA", proteinType: "tofu" },
     // Meat (Thịt)
@@ -68,6 +70,7 @@ export const nutrientsData = {
     { name_vi: "Bí đỏ", name_en: "Pumpkin (cooked)", calories: 26, protein: 1.0, fiber: 0.5, fat: 0.1, source: "USDA" },
     { name_vi: "Cải chân vịt", name_en: "Spinach (cooked)", calories: 23, protein: 2.9, fiber: 2.4, fat: 0.3, source: "USDA" },
     { name_vi: "Cải ngọt", name_en: "Choy Sum (cooked)", calories: 12, protein: 1.2, fiber: 1.0, fat: 0.2, source: "USDA" },
+    { name_vi: "Cần tây", name_en: "Celery", calories: 14, protein: 0.7, fiber: 1.6, fat: 0.2, source: "USDA" },
   ],
   fruits: [
     { name_vi: "Chuối", name_en: "Banana", calories: 89, protein: 1.1, fiber: 2.6, fat: 0.3, source: "USDA" },

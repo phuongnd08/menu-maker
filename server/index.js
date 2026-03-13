@@ -49,6 +49,8 @@ const nutrientsData = {
     { name_vi: "Bún Tươi", name_en: "Rice Noodles (cooked)", calories: 108, protein: 1.8, fiber: 0.4, fat: 0.2, source: "USDA" },
   ],
   proteins: [
+    // Protein powder
+    { name_vi: "Bột protein Amway", name_en: "Amway Protein Powder", calories: 370, protein: 80, fiber: 0, fat: 5, source: "Nutrilite", proteinType: "powder" },
     // Tofu
     { name_vi: "Đậu hũ", name_en: "Firm Tofu", calories: 145, protein: 17.3, fiber: 2.3, fat: 8.7, source: "USDA", proteinType: "tofu" },
     // Meat (Thịt)
@@ -110,6 +112,7 @@ const nutrientsData = {
     { name_vi: "Bí đỏ", name_en: "Pumpkin (cooked)", calories: 26, protein: 1.0, fiber: 0.5, fat: 0.1, source: "USDA" },
     { name_vi: "Cải chân vịt", name_en: "Spinach (cooked)", calories: 23, protein: 2.9, fiber: 2.4, fat: 0.3, source: "USDA" },
     { name_vi: "Cải ngọt", name_en: "Choy Sum (cooked)", calories: 12, protein: 1.2, fiber: 1.0, fat: 0.2, source: "USDA" },
+    { name_vi: "Cần tây", name_en: "Celery", calories: 14, protein: 0.7, fiber: 1.6, fat: 0.2, source: "USDA" },
   ],
   fruits: [
     { name_vi: "Chuối", name_en: "Banana", calories: 89, protein: 1.1, fiber: 2.6, fat: 0.3, source: "USDA" },
@@ -136,6 +139,122 @@ function getAllFoods() {
   return foods;
 }
 
+// Predefined smoothie menus (50% nutrition, max 300g)
+function getSmoothieMenus() {
+  return [
+    // With protein powder variations
+    {
+      mainIngredient: "Sinh tố + Protein (đủ)",
+      totalWeight: 230,
+      items: [
+        { name_vi: "Bột protein Amway", name_en: "Amway Protein Powder", weight: 10, category: "proteins" },
+        { name_vi: "Đậu trắng", name_en: "White Beans (cooked)", weight: 50, category: "legumes" },
+        { name_vi: "Cần tây", name_en: "Celery", weight: 50, category: "vegetables" },
+        { name_vi: "Bí đỏ", name_en: "Pumpkin (cooked)", weight: 50, category: "vegetables" },
+        { name_vi: "Chuối", name_en: "Banana", weight: 50, category: "fruits" },
+        { name_vi: "Dầu olive", name_en: "Olive Oil", weight: 20, category: "oils" },
+      ],
+      nutrients: { calories: 348, protein: 14.3, fiber: 7.4, fat: 21 },
+      score: 1,
+      menuType: 'smoothie',
+    },
+    {
+      mainIngredient: "Sinh tố + Protein (ko bí)",
+      totalWeight: 180,
+      items: [
+        { name_vi: "Bột protein Amway", name_en: "Amway Protein Powder", weight: 10, category: "proteins" },
+        { name_vi: "Đậu trắng", name_en: "White Beans (cooked)", weight: 50, category: "legumes" },
+        { name_vi: "Cần tây", name_en: "Celery", weight: 50, category: "vegetables" },
+        { name_vi: "Chuối", name_en: "Banana", weight: 50, category: "fruits" },
+        { name_vi: "Dầu olive", name_en: "Olive Oil", weight: 20, category: "oils" },
+      ],
+      nutrients: { calories: 335, protein: 13.8, fiber: 7.1, fat: 21 },
+      score: 1,
+      menuType: 'smoothie',
+    },
+    {
+      mainIngredient: "Sinh tố + Protein (ko cần)",
+      totalWeight: 180,
+      items: [
+        { name_vi: "Bột protein Amway", name_en: "Amway Protein Powder", weight: 10, category: "proteins" },
+        { name_vi: "Đậu trắng", name_en: "White Beans (cooked)", weight: 50, category: "legumes" },
+        { name_vi: "Bí đỏ", name_en: "Pumpkin (cooked)", weight: 50, category: "vegetables" },
+        { name_vi: "Chuối", name_en: "Banana", weight: 50, category: "fruits" },
+        { name_vi: "Dầu olive", name_en: "Olive Oil", weight: 20, category: "oils" },
+      ],
+      nutrients: { calories: 341, protein: 13.9, fiber: 6.6, fat: 20.9 },
+      score: 1,
+      menuType: 'smoothie',
+    },
+    {
+      mainIngredient: "Sinh tố + Protein (cơ bản)",
+      totalWeight: 140,
+      items: [
+        { name_vi: "Bột protein Amway", name_en: "Amway Protein Powder", weight: 20, category: "proteins" },
+        { name_vi: "Đậu trắng", name_en: "White Beans (cooked)", weight: 50, category: "legumes" },
+        { name_vi: "Chuối", name_en: "Banana", weight: 50, category: "fruits" },
+        { name_vi: "Dầu olive", name_en: "Olive Oil", weight: 20, category: "oils" },
+      ],
+      nutrients: { calories: 365, protein: 21.4, fiber: 6.3, fat: 21.4 },
+      score: 1,
+      menuType: 'smoothie',
+    },
+    // Natural variations (no protein powder)
+    {
+      mainIngredient: "Sinh tố tự nhiên (đủ)",
+      totalWeight: 290,
+      items: [
+        { name_vi: "Đậu trắng", name_en: "White Beans (cooked)", weight: 130, category: "legumes" },
+        { name_vi: "Cần tây", name_en: "Celery", weight: 50, category: "vegetables" },
+        { name_vi: "Bí đỏ", name_en: "Pumpkin (cooked)", weight: 50, category: "vegetables" },
+        { name_vi: "Chuối", name_en: "Banana", weight: 50, category: "fruits" },
+        { name_vi: "Dầu olive", name_en: "Olive Oil", weight: 10, category: "oils" },
+      ],
+      nutrients: { calories: 334, protein: 14, fiber: 15.4, fat: 10.8 },
+      score: 1,
+      menuType: 'smoothie',
+    },
+    {
+      mainIngredient: "Sinh tố tự nhiên (ko bí)",
+      totalWeight: 240,
+      items: [
+        { name_vi: "Đậu trắng", name_en: "White Beans (cooked)", weight: 130, category: "legumes" },
+        { name_vi: "Cần tây", name_en: "Celery", weight: 50, category: "vegetables" },
+        { name_vi: "Chuối", name_en: "Banana", weight: 50, category: "fruits" },
+        { name_vi: "Dầu olive", name_en: "Olive Oil", weight: 10, category: "oils" },
+      ],
+      nutrients: { calories: 321, protein: 13.5, fiber: 15.1, fat: 10.8 },
+      score: 1,
+      menuType: 'smoothie',
+    },
+    {
+      mainIngredient: "Sinh tố tự nhiên (ko cần)",
+      totalWeight: 240,
+      items: [
+        { name_vi: "Đậu trắng", name_en: "White Beans (cooked)", weight: 130, category: "legumes" },
+        { name_vi: "Bí đỏ", name_en: "Pumpkin (cooked)", weight: 50, category: "vegetables" },
+        { name_vi: "Chuối", name_en: "Banana", weight: 50, category: "fruits" },
+        { name_vi: "Dầu olive", name_en: "Olive Oil", weight: 10, category: "oils" },
+      ],
+      nutrients: { calories: 327, protein: 13.7, fiber: 14.6, fat: 10.7 },
+      score: 1,
+      menuType: 'smoothie',
+    },
+    {
+      mainIngredient: "Sinh tố tự nhiên (cơ bản)",
+      totalWeight: 200,
+      items: [
+        { name_vi: "Đậu trắng", name_en: "White Beans (cooked)", weight: 140, category: "legumes" },
+        { name_vi: "Chuối", name_en: "Banana", weight: 50, category: "fruits" },
+        { name_vi: "Dầu olive", name_en: "Olive Oil", weight: 10, category: "oils" },
+      ],
+      nutrients: { calories: 328, protein: 14.1, fiber: 15.3, fat: 10.7 },
+      score: 1,
+      menuType: 'smoothie',
+    },
+  ];
+}
+
 // API endpoint - streams menus per ingredient using SSE
 app.get('/api/optimize-menu-stream', (req, res) => {
   const forceRecalculate = req.query.force === 'true';
@@ -160,22 +279,37 @@ app.get('/api/optimize-menu-stream', (req, res) => {
     return;
   }
 
-  console.log('Calculating optimized menus per ingredient...');
+  console.log('Calculating optimized menus in 3 phases...');
   const startTime = Date.now();
 
   const combinations = generateCombinations(allFoods, MIN_INGREDIENTS, MAX_INGREDIENTS);
 
-  // Track ingredient usage for diversity
+  // Track ingredient usage for diversity (separate for each menu type)
   const ingredientUsageCount = new Map();
 
-  // Initialize cache as array
+  // Initialize cache
   menuCache = [];
 
-  // Process each food and stream results
+  // Phase 1: Send smoothie menus (predefined)
+  console.log('Phase 1: Smoothie menus (50% nutrition, max 300g)');
+  res.write(`data: ${JSON.stringify({ type: 'phase', phase: 'smoothie', name: 'Sinh tố (50%)' })}\n\n`);
+  const smoothies = getSmoothieMenus();
+  smoothies.forEach((smoothie) => {
+    menuCache.push(smoothie);
+    res.write(`data: ${JSON.stringify({ type: 'menu', menu: smoothie, index: menuCache.length - 1 })}\n\n`);
+  });
+
+  // Phase 2 & 3: Calculate concentrated and normal menus
+  const phases = [
+    { menuType: 'concentrated', name: 'Cô đặc (150%)' },
+    { menuType: 'normal', name: 'Bình thường (100%)' },
+  ];
+
+  let phaseIndex = 0;
   let foodIndex = 0;
 
-  const processNextFood = () => {
-    if (foodIndex >= allFoods.length) {
+  const processNextPhase = () => {
+    if (phaseIndex >= phases.length) {
       // All done - save cache
       saveCache(menuCache);
       res.write(`data: ${JSON.stringify({ type: 'done', totalMenus: menuCache.length })}\n\n`);
@@ -184,10 +318,30 @@ app.get('/api/optimize-menu-stream', (req, res) => {
       return;
     }
 
+    const currentPhase = phases[phaseIndex];
+    console.log(`Phase ${phaseIndex + 2}: ${currentPhase.name}`);
+    res.write(`data: ${JSON.stringify({ type: 'phase', phase: currentPhase.menuType, name: currentPhase.name })}\n\n`);
+
+    // Reset ingredient usage for this phase
+    ingredientUsageCount.clear();
+    foodIndex = 0;
+
+    processNextFood();
+  };
+
+  const processNextFood = () => {
+    if (foodIndex >= allFoods.length) {
+      // Move to next phase
+      phaseIndex++;
+      setImmediate(processNextPhase);
+      return;
+    }
+
+    const currentPhase = phases[phaseIndex];
     const targetFood = allFoods[foodIndex];
 
-    // Calculate menu for this ingredient
-    const menu = findMenuForIngredient(targetFood, allFoods, combinations, ingredientUsageCount);
+    // Calculate menu for this ingredient with the current menu type
+    const menu = findMenuForIngredient(targetFood, allFoods, combinations, ingredientUsageCount, currentPhase.menuType);
 
     if (menu) {
       menuCache.push(menu);
@@ -200,9 +354,6 @@ app.get('/api/optimize-menu-stream', (req, res) => {
 
       // Send the menu
       res.write(`data: ${JSON.stringify({ type: 'menu', menu, index: menuCache.length - 1 })}\n\n`);
-    } else {
-      // No valid menu for this ingredient
-      res.write(`data: ${JSON.stringify({ type: 'skip', ingredient: targetFood.name_vi })}\n\n`);
     }
 
     foodIndex++;
@@ -210,7 +361,8 @@ app.get('/api/optimize-menu-stream', (req, res) => {
     setImmediate(processNextFood);
   };
 
-  processNextFood();
+  // Start processing from phase 2 (concentrated menus)
+  processNextPhase();
 
   // Handle client disconnect
   req.on('close', () => {

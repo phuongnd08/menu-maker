@@ -1,31 +1,87 @@
 /**
  * Menu Optimizer - Server-side calculation
- * New approach: Minimum nutrition targets, maximum weight limit
- * Lower weight is better while meeting all nutritional minimums
+ * Supports 3 menu types:
+ * - Smoothie (50%): 50% nutrition, max 300g
+ * - Normal (100%): 100% nutrition, max 500g
+ * - Concentrated (150%): 150% nutrition, max 500g
  */
 
-// Minimum nutritional requirements
-export const MIN_CALORIES = 700; // kcal
-export const MIN_PROTEIN = 30; // grams
-export const MIN_FIBER = 10; // grams
-export const MIN_FAT = 15; // grams
-
-// Maximum weight limit
-export const MAX_WEIGHT = 500; // grams
+// Base nutritional requirements (100%)
+export const BASE_CALORIES = 700; // kcal
+export const BASE_PROTEIN = 30; // grams
+export const BASE_FIBER = 10; // grams
+export const BASE_FAT = 15; // grams
 
 // Tolerance: 10% below for nutrition, 10% above for weight
 export const TOLERANCE = 0.10;
 
-// Derived limits with tolerance
-export const MIN_CALORIES_WITH_TOLERANCE = MIN_CALORIES * (1 - TOLERANCE); // 630 kcal
-export const MIN_PROTEIN_WITH_TOLERANCE = MIN_PROTEIN * (1 - TOLERANCE); // 27g
-export const MIN_FIBER_WITH_TOLERANCE = MIN_FIBER * (1 - TOLERANCE); // 9g
-export const MIN_FAT_WITH_TOLERANCE = MIN_FAT * (1 - TOLERANCE); // 13.5g
-export const MAX_WEIGHT_WITH_TOLERANCE = MAX_WEIGHT * (1 + TOLERANCE); // 550g
+// Menu type configurations
+export const MENU_TYPES = {
+  smoothie: {
+    name: 'Sinh tố',
+    nutritionMultiplier: 0.5,
+    maxWeight: 300,
+  },
+  normal: {
+    name: 'Bình thường',
+    nutritionMultiplier: 1.0,
+    maxWeight: 500,
+  },
+  concentrated: {
+    name: 'Cô đặc',
+    nutritionMultiplier: 1.5,
+    maxWeight: 500,
+  },
+};
+
+// Get requirements for a menu type
+export function getRequirements(menuType = 'normal') {
+  const config = MENU_TYPES[menuType] || MENU_TYPES.normal;
+  const mult = config.nutritionMultiplier;
+  return {
+    minCalories: BASE_CALORIES * mult * (1 - TOLERANCE),
+    minProtein: BASE_PROTEIN * mult * (1 - TOLERANCE),
+    minFiber: BASE_FIBER * mult * (1 - TOLERANCE),
+    minFat: BASE_FAT * mult * (1 - TOLERANCE),
+    maxWeight: config.maxWeight * (1 + TOLERANCE),
+  };
+}
+
+// Legacy exports for backward compatibility
+export const MIN_CALORIES = BASE_CALORIES;
+export const MIN_PROTEIN = BASE_PROTEIN;
+export const MIN_FIBER = BASE_FIBER;
+export const MIN_FAT = BASE_FAT;
+export const MAX_WEIGHT = 500;
+export const MIN_CALORIES_WITH_TOLERANCE = BASE_CALORIES * (1 - TOLERANCE);
+export const MIN_PROTEIN_WITH_TOLERANCE = BASE_PROTEIN * (1 - TOLERANCE);
+export const MIN_FIBER_WITH_TOLERANCE = BASE_FIBER * (1 - TOLERANCE);
+export const MIN_FAT_WITH_TOLERANCE = BASE_FAT * (1 - TOLERANCE);
+export const MAX_WEIGHT_WITH_TOLERANCE = MAX_WEIGHT * (1 + TOLERANCE);
 
 export const MAX_INGREDIENTS = 4;
 export const MIN_INGREDIENTS = 3;
 export const MIN_MAIN_INGREDIENT_WEIGHT = 50; // Main ingredient must have at least 50g
+export const MIN_WEIGHT_OIL = 10; // Oils can be as low as 10g
+export const MIN_WEIGHT_DEFAULT = 50; // Other foods need at least 50g
+export const MAX_WEIGHT_PROTEIN_POWDER = 30; // Protein powder max 30g per serving
+
+/**
+ * Get minimum weight for a food based on its category
+ */
+export function getMinWeight(food) {
+  if (food.category === 'oils') return MIN_WEIGHT_OIL;
+  if (food.proteinType === 'powder') return 10; // Protein powder min 10g
+  return MIN_WEIGHT_DEFAULT;
+}
+
+/**
+ * Get maximum weight for a food (null means no limit)
+ */
+export function getMaxWeight(food) {
+  if (food.proteinType === 'powder') return MAX_WEIGHT_PROTEIN_POWDER;
+  return null; // No limit for other foods
+}
 
 export function calculateNutrients(foods, weights) {
   let totalCalories = 0;
@@ -72,12 +128,15 @@ export function generateCombinations(arr, minSize, maxSize) {
 /**
  * Find optimal weights that meet all nutritional minimums with minimum total weight
  * Uses iterative optimization to find the lightest menu that meets requirements
+ * @param {Array} foods - Array of food items
+ * @param {string} menuType - Type of menu: 'smoothie', 'normal', or 'concentrated'
  */
-export function findOptimalWeights(foods) {
+export function findOptimalWeights(foods, menuType = 'normal') {
   const n = foods.length;
+  const req = getRequirements(menuType);
 
-  // Start with minimum weights (10g each)
-  let weights = foods.map(() => 10);
+  // Start with category-specific minimum weights (10g for oils, 50g for others)
+  let weights = foods.map(food => getMinWeight(food));
 
   // Iteratively increase weights to meet nutritional requirements
   for (let iter = 0; iter < 200; iter++) {
@@ -85,15 +144,15 @@ export function findOptimalWeights(foods) {
     const totalWeight = weights.reduce((a, b) => a + b, 0);
 
     // Check if we exceed max weight
-    if (totalWeight > MAX_WEIGHT_WITH_TOLERANCE) {
+    if (totalWeight > req.maxWeight) {
       return null; // Can't make a valid menu with this combination
     }
 
     // Check which requirements are not met
-    const needMoreCalories = nutrients.calories < MIN_CALORIES_WITH_TOLERANCE;
-    const needMoreProtein = nutrients.protein < MIN_PROTEIN_WITH_TOLERANCE;
-    const needMoreFiber = nutrients.fiber < MIN_FIBER_WITH_TOLERANCE;
-    const needMoreFat = nutrients.fat < MIN_FAT_WITH_TOLERANCE;
+    const needMoreCalories = nutrients.calories < req.minCalories;
+    const needMoreProtein = nutrients.protein < req.minProtein;
+    const needMoreFiber = nutrients.fiber < req.minFiber;
+    const needMoreFat = nutrients.fat < req.minFat;
 
     // If all requirements are met, we're done
     if (!needMoreCalories && !needMoreProtein && !needMoreFiber && !needMoreFat) {
@@ -101,11 +160,18 @@ export function findOptimalWeights(foods) {
     }
 
     // Find the best food to increase based on what's needed most
-    let bestIdx = 0;
+    let bestIdx = -1;
     let bestScore = -Infinity;
 
     for (let i = 0; i < n; i++) {
       const food = foods[i];
+
+      // Skip if this food has reached its max weight
+      const maxWeight = getMaxWeight(food);
+      if (maxWeight !== null && weights[i] >= maxWeight) {
+        continue;
+      }
+
       let score = 0;
 
       // Score based on how well this food helps meet deficiencies
@@ -124,6 +190,11 @@ export function findOptimalWeights(foods) {
       }
     }
 
+    // If no food can be increased, we can't meet requirements
+    if (bestIdx === -1) {
+      return null;
+    }
+
     // Increase the best food's weight
     weights[bestIdx] += 10;
   }
@@ -131,8 +202,16 @@ export function findOptimalWeights(foods) {
   // Round weights to nearest 10g
   weights = weights.map(w => Math.round(w / 10) * 10);
 
-  // Ensure minimum 10g per ingredient
-  weights = weights.map(w => Math.max(10, w));
+  // Ensure category-specific minimum and maximum weights
+  weights = weights.map((w, i) => {
+    const minW = getMinWeight(foods[i]);
+    const maxW = getMaxWeight(foods[i]);
+    let result = Math.max(minW, w);
+    if (maxW !== null) {
+      result = Math.min(maxW, result);
+    }
+    return result;
+  });
 
   return weights;
 }
@@ -164,14 +243,16 @@ export function scoreMenu(nutrients, totalWeight) {
 
 /**
  * Check if a menu meets all nutritional requirements
+ * @param {string} menuType - Type of menu: 'smoothie', 'normal', or 'concentrated'
  */
-export function meetsRequirements(nutrients, totalWeight) {
+export function meetsRequirements(nutrients, totalWeight, menuType = 'normal') {
+  const req = getRequirements(menuType);
   return (
-    nutrients.calories >= MIN_CALORIES_WITH_TOLERANCE &&
-    nutrients.protein >= MIN_PROTEIN_WITH_TOLERANCE &&
-    nutrients.fiber >= MIN_FIBER_WITH_TOLERANCE &&
-    nutrients.fat >= MIN_FAT_WITH_TOLERANCE &&
-    totalWeight <= MAX_WEIGHT_WITH_TOLERANCE
+    nutrients.calories >= req.minCalories &&
+    nutrients.protein >= req.minProtein &&
+    nutrients.fiber >= req.minFiber &&
+    nutrients.fat >= req.minFat &&
+    totalWeight <= req.maxWeight
   );
 }
 
@@ -200,8 +281,9 @@ function hasIncompatibleProteins(foods) {
  * Find one optimal menu for a specific ingredient
  * The ingredient should have a significant weight in the menu
  * Diversity is encouraged by penalizing frequently-used ingredients
+ * @param {string} menuType - Type of menu: 'smoothie', 'normal', or 'concentrated'
  */
-export function findMenuForIngredient(targetFood, allFoods, combinations, ingredientUsageCount) {
+export function findMenuForIngredient(targetFood, allFoods, combinations, ingredientUsageCount, menuType = 'normal') {
   const candidateMenus = [];
 
   for (const foods of combinations) {
@@ -212,7 +294,7 @@ export function findMenuForIngredient(targetFood, allFoods, combinations, ingred
     // Check for incompatible proteins
     if (hasIncompatibleProteins(foods)) continue;
 
-    const weights = findOptimalWeights(foods);
+    const weights = findOptimalWeights(foods, menuType);
 
     // Skip if no valid weights found
     if (!weights) continue;
@@ -221,7 +303,7 @@ export function findMenuForIngredient(targetFood, allFoods, combinations, ingred
     const totalWeight = weights.reduce((a, b) => a + b, 0);
 
     // Check if meets all requirements
-    if (!meetsRequirements(nutrients, totalWeight)) continue;
+    if (!meetsRequirements(nutrients, totalWeight, menuType)) continue;
 
     // Target food must have the highest weight (be the main ingredient)
     const maxWeight = Math.max(...weights);
@@ -252,6 +334,7 @@ export function findMenuForIngredient(targetFood, allFoods, combinations, ingred
       score: baseScore,
       adjustedScore,
       mainIngredient: targetFood.name_vi,
+      menuType,
     });
   }
 
