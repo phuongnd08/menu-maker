@@ -66,6 +66,8 @@ export const nutrientsData = {
     { name_vi: "Dưa leo", name_en: "Cucumber", calories: 15, protein: 0.7, fiber: 0.5, fat: 0.1, source: "USDA" },
     { name_vi: "Xà lách", name_en: "Lettuce", calories: 15, protein: 1.4, fiber: 1.3, fat: 0.2, source: "USDA" },
     { name_vi: "Bí đỏ", name_en: "Pumpkin (cooked)", calories: 26, protein: 1.0, fiber: 0.5, fat: 0.1, source: "USDA" },
+    { name_vi: "Cải chân vịt", name_en: "Spinach (cooked)", calories: 23, protein: 2.9, fiber: 2.4, fat: 0.3, source: "USDA" },
+    { name_vi: "Cải ngọt", name_en: "Choy Sum (cooked)", calories: 12, protein: 1.2, fiber: 1.0, fat: 0.2, source: "USDA" },
   ],
   fruits: [
     { name_vi: "Chuối", name_en: "Banana", calories: 89, protein: 1.1, fiber: 2.6, fat: 0.3, source: "USDA" },
