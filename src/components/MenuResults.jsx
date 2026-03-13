@@ -110,7 +110,7 @@ function MenuResults({ menus, isCalculating, progress, isFromCache, onRecalculat
                 <div className="menu-header">
                   <span className="menu-number">#{idx + 1}</span>
                   <span className="main-ingredient">{menu.mainIngredient}</span>
-                  <span className="menu-score">{(menu.score * 100).toFixed(0)}%</span>
+                  <span className="menu-weight">{menu.totalWeight}g</span>
                 </div>
 
                 <div className="menu-items">
