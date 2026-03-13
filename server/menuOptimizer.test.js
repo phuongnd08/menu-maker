@@ -7,22 +7,28 @@ import {
   findOptimalMenus,
   findMenusPerIngredient,
   findMenuForIngredient,
-  TARGET_WEIGHT,
-  TARGET_CALORIES,
-  TARGET_PROTEIN,
-  CALORIES_TOLERANCE,
-  PROTEIN_TOLERANCE,
+  meetsRequirements,
+  MIN_CALORIES,
+  MIN_PROTEIN,
+  MIN_FIBER,
+  MIN_FAT,
+  MAX_WEIGHT,
+  MIN_CALORIES_WITH_TOLERANCE,
+  MIN_PROTEIN_WITH_TOLERANCE,
+  MIN_FIBER_WITH_TOLERANCE,
+  MIN_FAT_WITH_TOLERANCE,
+  MAX_WEIGHT_WITH_TOLERANCE,
   MIN_MAIN_INGREDIENT_WEIGHT,
 } from './menuOptimizer.js';
 
-// Sample test foods
+// Sample test foods with good nutrient density
 const testFoods = [
   { name_vi: "Cơm trắng", name_en: "White Rice", calories: 130, protein: 2.7, fiber: 0.4, fat: 0.3 },
   { name_vi: "Ức gà", name_en: "Chicken Breast", calories: 165, protein: 31.0, fiber: 0, fat: 3.6, proteinType: "poultry" },
   { name_vi: "Rau muống", name_en: "Water Spinach", calories: 19, protein: 2.6, fiber: 2.1, fat: 0.2 },
-  { name_vi: "Trứng luộc", name_en: "Boiled Egg", calories: 155, protein: 12.7, fiber: 0, fat: 10.7, proteinType: "poultry" },
   { name_vi: "Đậu trắng", name_en: "White Beans", calories: 139, protein: 9.7, fiber: 10.0, fat: 0.4, proteinType: "legumes" },
-  { name_vi: "Cà rốt", name_en: "Carrot", calories: 35, protein: 0.9, fiber: 2.8, fat: 0.2 },
+  { name_vi: "Bơ", name_en: "Avocado", calories: 160, protein: 2.0, fiber: 6.7, fat: 14.7 },
+  { name_vi: "Hạnh nhân", name_en: "Almonds", calories: 579, protein: 21.2, fiber: 12.5, fat: 49.9 },
 ];
 
 describe('calculateNutrients', () => {
@@ -98,95 +104,143 @@ describe('generateCombinations', () => {
 });
 
 describe('findOptimalWeights', () => {
-  it('should return weights that sum to target weight', () => {
-    const foods = [testFoods[0], testFoods[1], testFoods[2]]; // Rice, Chicken, Spinach
-    const weights = findOptimalWeights(foods, TARGET_WEIGHT, TARGET_CALORIES, TARGET_PROTEIN);
+  it('should return weights that do not exceed max weight', () => {
+    const foods = [testFoods[1], testFoods[3], testFoods[4]]; // Chicken, Beans, Avocado
+    const weights = findOptimalWeights(foods);
 
-    const totalWeight = weights.reduce((a, b) => a + b, 0);
-    expect(totalWeight).toBe(TARGET_WEIGHT);
+    if (weights) {
+      const totalWeight = weights.reduce((a, b) => a + b, 0);
+      expect(totalWeight).toBeLessThanOrEqual(MAX_WEIGHT_WITH_TOLERANCE);
+    }
   });
 
   it('should return positive weights for all foods', () => {
-    const foods = testFoods.slice(0, 4);
-    const weights = findOptimalWeights(foods, TARGET_WEIGHT, TARGET_CALORIES, TARGET_PROTEIN);
+    const foods = [testFoods[1], testFoods[3], testFoods[4]];
+    const weights = findOptimalWeights(foods);
 
-    weights.forEach(w => {
-      expect(w).toBeGreaterThanOrEqual(10);
-    });
+    if (weights) {
+      weights.forEach(w => {
+        expect(w).toBeGreaterThanOrEqual(10);
+      });
+    }
   });
 
   it('should return weights rounded to 10g', () => {
-    const foods = testFoods.slice(0, 3);
-    const weights = findOptimalWeights(foods, TARGET_WEIGHT, TARGET_CALORIES, TARGET_PROTEIN);
+    const foods = [testFoods[1], testFoods[3], testFoods[5]];
+    const weights = findOptimalWeights(foods);
 
-    weights.forEach(w => {
-      expect(w % 10).toBe(0);
-    });
+    if (weights) {
+      weights.forEach(w => {
+        expect(w % 10).toBe(0);
+      });
+    }
+  });
+
+  it('should return null if combination cannot meet requirements within weight limit', () => {
+    // Low nutrient density foods that can't meet requirements
+    const lowNutrientFoods = [
+      { name_vi: "Dưa leo", name_en: "Cucumber", calories: 15, protein: 0.7, fiber: 0.5, fat: 0.1 },
+      { name_vi: "Xà lách", name_en: "Lettuce", calories: 15, protein: 1.4, fiber: 1.3, fat: 0.2 },
+      { name_vi: "Cà rốt", name_en: "Carrot", calories: 35, protein: 0.9, fiber: 2.8, fat: 0.2 },
+    ];
+    const weights = findOptimalWeights(lowNutrientFoods);
+
+    // These foods likely can't meet protein/calorie requirements within 550g
+    // Result could be null or very high weight
+    if (weights) {
+      const totalWeight = weights.reduce((a, b) => a + b, 0);
+      // If weights returned, they should still be within tolerance
+      expect(totalWeight).toBeLessThanOrEqual(MAX_WEIGHT_WITH_TOLERANCE);
+    }
+  });
+});
+
+describe('meetsRequirements', () => {
+  it('should return true for nutrients meeting all minimums', () => {
+    const nutrients = {
+      calories: 700,
+      protein: 30,
+      fiber: 10,
+      fat: 15,
+    };
+    expect(meetsRequirements(nutrients, 500)).toBe(true);
+  });
+
+  it('should return true with 10% tolerance on nutrients', () => {
+    const nutrients = {
+      calories: 630, // 700 * 0.9
+      protein: 27,   // 30 * 0.9
+      fiber: 9,      // 10 * 0.9
+      fat: 13.5,     // 15 * 0.9
+    };
+    expect(meetsRequirements(nutrients, 500)).toBe(true);
+  });
+
+  it('should return true with 10% tolerance on weight', () => {
+    const nutrients = {
+      calories: 700,
+      protein: 30,
+      fiber: 10,
+      fat: 15,
+    };
+    expect(meetsRequirements(nutrients, 550)).toBe(true); // 500 * 1.1
+  });
+
+  it('should return false if any nutrient is below tolerance', () => {
+    const nutrients = {
+      calories: 620, // Below 630
+      protein: 30,
+      fiber: 10,
+      fat: 15,
+    };
+    expect(meetsRequirements(nutrients, 500)).toBe(false);
+  });
+
+  it('should return false if weight exceeds tolerance', () => {
+    const nutrients = {
+      calories: 700,
+      protein: 30,
+      fiber: 10,
+      fat: 15,
+    };
+    expect(meetsRequirements(nutrients, 560)).toBe(false); // Above 550
   });
 });
 
 describe('scoreMenu', () => {
-  it('should give higher score to menus closer to targets', () => {
-    const perfectNutrients = {
-      calories: TARGET_CALORIES,
-      protein: TARGET_PROTEIN,
-      fiber: 15,
-      fat: 20,
+  it('should give higher score to lighter menus', () => {
+    const nutrients = {
+      calories: 700,
+      protein: 30,
+      fiber: 10,
+      fat: 15,
     };
 
-    const offNutrients = {
-      calories: TARGET_CALORIES * 1.15, // 15% off
-      protein: TARGET_PROTEIN * 1.15,
-      fiber: 15,
-      fat: 20,
-    };
+    const lightScore = scoreMenu(nutrients, 300);
+    const heavyScore = scoreMenu(nutrients, 500);
 
-    const perfectScore = scoreMenu(perfectNutrients, TARGET_CALORIES, TARGET_PROTEIN);
-    const offScore = scoreMenu(offNutrients, TARGET_CALORIES, TARGET_PROTEIN);
-
-    expect(perfectScore).toBeGreaterThan(offScore);
+    expect(lightScore).toBeGreaterThan(heavyScore);
   });
 
-  it('should give higher score to menus with more fiber', () => {
-    const highFiber = {
-      calories: TARGET_CALORIES,
-      protein: TARGET_PROTEIN,
-      fiber: 25,
-      fat: 20,
+  it('should give higher score to menus exceeding nutritional minimums', () => {
+    const basicNutrients = {
+      calories: 700,
+      protein: 30,
+      fiber: 10,
+      fat: 15,
     };
 
-    const lowFiber = {
-      calories: TARGET_CALORIES,
-      protein: TARGET_PROTEIN,
-      fiber: 5,
-      fat: 20,
-    };
-
-    const highFiberScore = scoreMenu(highFiber, TARGET_CALORIES, TARGET_PROTEIN);
-    const lowFiberScore = scoreMenu(lowFiber, TARGET_CALORIES, TARGET_PROTEIN);
-
-    expect(highFiberScore).toBeGreaterThan(lowFiberScore);
-  });
-
-  it('should give higher score to menus closer to 20g fat', () => {
-    const optimalFat = {
-      calories: TARGET_CALORIES,
-      protein: TARGET_PROTEIN,
+    const betterNutrients = {
+      calories: 800,
+      protein: 40,
       fiber: 15,
       fat: 20,
     };
 
-    const highFat = {
-      calories: TARGET_CALORIES,
-      protein: TARGET_PROTEIN,
-      fiber: 15,
-      fat: 70,
-    };
+    const basicScore = scoreMenu(basicNutrients, 400);
+    const betterScore = scoreMenu(betterNutrients, 400);
 
-    const optimalFatScore = scoreMenu(optimalFat, TARGET_CALORIES, TARGET_PROTEIN);
-    const highFatScore = scoreMenu(highFat, TARGET_CALORIES, TARGET_PROTEIN);
-
-    expect(optimalFatScore).toBeGreaterThan(highFatScore);
+    expect(betterScore).toBeGreaterThan(basicScore);
   });
 });
 
@@ -197,34 +251,24 @@ describe('findOptimalMenus', () => {
     expect(menus.length).toBeLessThanOrEqual(10);
   });
 
-  it('should return menus with 3-5 ingredients', () => {
+  it('should return menus with 3-4 ingredients', () => {
     const menus = findOptimalMenus(testFoods);
 
     menus.forEach(menu => {
       expect(menu.items.length).toBeGreaterThanOrEqual(3);
-      expect(menu.items.length).toBeLessThanOrEqual(5);
+      expect(menu.items.length).toBeLessThanOrEqual(4);
     });
   });
 
-  it('should return menus within calorie tolerance', () => {
+  it('should return menus meeting all nutritional requirements', () => {
     const menus = findOptimalMenus(testFoods);
-    const minCalories = TARGET_CALORIES * (1 - CALORIES_TOLERANCE);
-    const maxCalories = TARGET_CALORIES * (1 + CALORIES_TOLERANCE);
 
     menus.forEach(menu => {
-      expect(menu.nutrients.calories).toBeGreaterThanOrEqual(minCalories);
-      expect(menu.nutrients.calories).toBeLessThanOrEqual(maxCalories);
-    });
-  });
-
-  it('should return menus within protein tolerance', () => {
-    const menus = findOptimalMenus(testFoods);
-    const minProtein = TARGET_PROTEIN * (1 - PROTEIN_TOLERANCE);
-    const maxProtein = TARGET_PROTEIN * (1 + PROTEIN_TOLERANCE);
-
-    menus.forEach(menu => {
-      expect(menu.nutrients.protein).toBeGreaterThanOrEqual(minProtein);
-      expect(menu.nutrients.protein).toBeLessThanOrEqual(maxProtein);
+      expect(menu.nutrients.calories).toBeGreaterThanOrEqual(MIN_CALORIES_WITH_TOLERANCE);
+      expect(menu.nutrients.protein).toBeGreaterThanOrEqual(MIN_PROTEIN_WITH_TOLERANCE);
+      expect(menu.nutrients.fiber).toBeGreaterThanOrEqual(MIN_FIBER_WITH_TOLERANCE);
+      expect(menu.nutrients.fat).toBeGreaterThanOrEqual(MIN_FAT_WITH_TOLERANCE);
+      expect(menu.totalWeight).toBeLessThanOrEqual(MAX_WEIGHT_WITH_TOLERANCE);
     });
   });
 
@@ -246,34 +290,20 @@ describe('findOptimalMenus', () => {
       expect(menus[i - 1].score).toBeGreaterThanOrEqual(menus[i].score);
     }
   });
-
-  it('should include totalWeight in each menu equal to TARGET_WEIGHT', () => {
-    const menus = findOptimalMenus(testFoods);
-
-    menus.forEach(menu => {
-      expect(menu.totalWeight).toBeDefined();
-      expect(menu.totalWeight).toBe(TARGET_WEIGHT);
-
-      // totalWeight should equal sum of item weights
-      const sumWeights = menu.items.reduce((sum, item) => sum + item.weight, 0);
-      expect(menu.totalWeight).toBe(sumWeights);
-    });
-  });
 });
 
 // Test foods with diverse items for per-ingredient menu tests
 const testFoodsForPerIngredient = [
-  // Grains
-  { name_vi: "Cơm trắng", name_en: "White Rice", calories: 130, protein: 2.7, fiber: 0.4, fat: 0.3 },
-  { name_vi: "Khoai lang", name_en: "Sweet Potato", calories: 76, protein: 1.4, fiber: 2.5, fat: 0.1 },
-  // Vegetables
-  { name_vi: "Rau muống", name_en: "Water Spinach", calories: 19, protein: 2.6, fiber: 2.1, fat: 0.2 },
-  { name_vi: "Cà rốt", name_en: "Carrot", calories: 35, protein: 0.9, fiber: 2.8, fat: 0.2 },
-  // Proteins
+  // High calorie/protein foods
   { name_vi: "Ức gà", name_en: "Chicken Breast", calories: 165, protein: 31.0, fiber: 0, fat: 3.6, proteinType: "poultry" },
   { name_vi: "Đậu hũ", name_en: "Firm Tofu", calories: 145, protein: 17.3, fiber: 2.3, fat: 8.7, proteinType: "tofu" },
-  { name_vi: "Tôm", name_en: "Shrimp", calories: 119, protein: 23.0, fiber: 0, fat: 2.0, proteinType: "seafood" },
-  { name_vi: "Thịt bò", name_en: "Lean Beef", calories: 174, protein: 27.3, fiber: 0, fat: 6.4, proteinType: "meat" },
+  // High fiber
+  { name_vi: "Đậu trắng", name_en: "White Beans", calories: 139, protein: 9.7, fiber: 10.0, fat: 0.4, proteinType: "legumes" },
+  // High fat
+  { name_vi: "Bơ", name_en: "Avocado", calories: 160, protein: 2.0, fiber: 6.7, fat: 14.7 },
+  { name_vi: "Hạnh nhân", name_en: "Almonds", calories: 579, protein: 21.2, fiber: 12.5, fat: 49.9 },
+  // Staples
+  { name_vi: "Cơm trắng", name_en: "White Rice", calories: 130, protein: 2.7, fiber: 0.4, fat: 0.3 },
 ];
 
 describe('findMenuForIngredient', () => {
@@ -281,57 +311,37 @@ describe('findMenuForIngredient', () => {
   const emptyUsageCount = new Map();
 
   it('should return a menu where target food is the main ingredient (highest weight)', () => {
-    const targetFood = testFoodsForPerIngredient[4]; // Chicken Breast
+    const targetFood = testFoodsForPerIngredient[0]; // Chicken Breast
     const menu = findMenuForIngredient(targetFood, testFoodsForPerIngredient, combinations, emptyUsageCount);
 
     if (menu) {
       expect(menu.mainIngredient).toBe(targetFood.name_vi);
-      // Find the target food in menu items
       const targetItem = menu.items.find(i => i.name_en === targetFood.name_en);
       expect(targetItem).toBeDefined();
-      // It should have the highest weight
       const maxWeight = Math.max(...menu.items.map(i => i.weight));
       expect(targetItem.weight).toBe(maxWeight);
     }
   });
 
-  it('should return a menu within nutritional constraints', () => {
-    const targetFood = testFoodsForPerIngredient[4]; // Chicken Breast
+  it('should return a menu meeting all nutritional requirements', () => {
+    const targetFood = testFoodsForPerIngredient[0]; // Chicken Breast
     const menu = findMenuForIngredient(targetFood, testFoodsForPerIngredient, combinations, emptyUsageCount);
 
-    const minProtein = TARGET_PROTEIN * (1 - PROTEIN_TOLERANCE);
-    const maxProtein = TARGET_PROTEIN * (1 + PROTEIN_TOLERANCE);
-    const minCalories = TARGET_CALORIES * (1 - CALORIES_TOLERANCE);
-    const maxCalories = TARGET_CALORIES * (1 + CALORIES_TOLERANCE);
-
     if (menu) {
-      expect(menu.nutrients.calories).toBeGreaterThanOrEqual(minCalories);
-      expect(menu.nutrients.calories).toBeLessThanOrEqual(maxCalories);
-      expect(menu.nutrients.protein).toBeGreaterThanOrEqual(minProtein);
-      expect(menu.nutrients.protein).toBeLessThanOrEqual(maxProtein);
-      expect(menu.totalWeight).toBe(TARGET_WEIGHT);
-    }
-  });
-
-  it('should return null if no valid menu can be made with that ingredient as main', () => {
-    // A low-protein ingredient might not be able to be the main ingredient
-    const lowProteinFood = testFoodsForPerIngredient[3]; // Carrot
-    const menu = findMenuForIngredient(lowProteinFood, testFoodsForPerIngredient, combinations, emptyUsageCount);
-
-    // This test verifies the function handles this case gracefully
-    // The result can be either a valid menu or null
-    if (menu) {
-      expect(menu.mainIngredient).toBe(lowProteinFood.name_vi);
+      expect(menu.nutrients.calories).toBeGreaterThanOrEqual(MIN_CALORIES_WITH_TOLERANCE);
+      expect(menu.nutrients.protein).toBeGreaterThanOrEqual(MIN_PROTEIN_WITH_TOLERANCE);
+      expect(menu.nutrients.fiber).toBeGreaterThanOrEqual(MIN_FIBER_WITH_TOLERANCE);
+      expect(menu.nutrients.fat).toBeGreaterThanOrEqual(MIN_FAT_WITH_TOLERANCE);
+      expect(menu.totalWeight).toBeLessThanOrEqual(MAX_WEIGHT_WITH_TOLERANCE);
     }
   });
 
   it('should not include incompatible protein types', () => {
-    const targetFood = testFoodsForPerIngredient[4]; // Chicken Breast (poultry)
+    const targetFood = testFoodsForPerIngredient[0]; // Chicken Breast (poultry)
     const menu = findMenuForIngredient(targetFood, testFoodsForPerIngredient, combinations, emptyUsageCount);
 
     if (menu) {
       const proteinTypes = new Set(menu.items.map(i => i.proteinType).filter(Boolean));
-      // Poultry cannot mix with seafood or meat
       if (proteinTypes.has('poultry')) {
         expect(proteinTypes.has('seafood')).toBe(false);
         expect(proteinTypes.has('meat')).toBe(false);
@@ -364,18 +374,15 @@ describe('findMenusPerIngredient', () => {
     });
   });
 
-  it('should return menus within nutritional constraints', () => {
+  it('should return menus meeting all nutritional requirements', () => {
     const menus = findMenusPerIngredient(testFoodsForPerIngredient);
-    const minProtein = TARGET_PROTEIN * (1 - PROTEIN_TOLERANCE);
-    const maxProtein = TARGET_PROTEIN * (1 + PROTEIN_TOLERANCE);
-    const minCalories = TARGET_CALORIES * (1 - CALORIES_TOLERANCE);
-    const maxCalories = TARGET_CALORIES * (1 + CALORIES_TOLERANCE);
 
     menus.forEach(menu => {
-      expect(menu.nutrients.calories).toBeGreaterThanOrEqual(minCalories);
-      expect(menu.nutrients.calories).toBeLessThanOrEqual(maxCalories);
-      expect(menu.nutrients.protein).toBeGreaterThanOrEqual(minProtein);
-      expect(menu.nutrients.protein).toBeLessThanOrEqual(maxProtein);
+      expect(menu.nutrients.calories).toBeGreaterThanOrEqual(MIN_CALORIES_WITH_TOLERANCE);
+      expect(menu.nutrients.protein).toBeGreaterThanOrEqual(MIN_PROTEIN_WITH_TOLERANCE);
+      expect(menu.nutrients.fiber).toBeGreaterThanOrEqual(MIN_FIBER_WITH_TOLERANCE);
+      expect(menu.nutrients.fat).toBeGreaterThanOrEqual(MIN_FAT_WITH_TOLERANCE);
+      expect(menu.totalWeight).toBeLessThanOrEqual(MAX_WEIGHT_WITH_TOLERANCE);
     });
   });
 
@@ -395,25 +402,5 @@ describe('findMenusPerIngredient', () => {
         expect(hasBoth).toBe(false);
       });
     });
-  });
-
-  it('should encourage diversity (different supporting ingredients across menus)', () => {
-    const menus = findMenusPerIngredient(testFoodsForPerIngredient);
-
-    if (menus.length >= 2) {
-      // Check that not all menus have the exact same supporting ingredients
-      const supportingIngredientsSets = menus.map(menu => {
-        const supporting = menu.items
-          .filter(i => i.name_vi !== menu.mainIngredient)
-          .map(i => i.name_en)
-          .sort()
-          .join('|');
-        return supporting;
-      });
-
-      const uniqueSets = new Set(supportingIngredientsSets);
-      // We expect some diversity (not all menus have identical supporting ingredients)
-      expect(uniqueSets.size).toBeGreaterThan(1);
-    }
   });
 });

@@ -94,7 +94,7 @@ function MenuResults({ menus, isCalculating, progress, isFromCache, onRecalculat
           </div>
         </div>
         <p className="modal-subtitle">
-          500g | ~700 kcal | ~30g protein (±10%) | 3-5 ingredients | 1 menu per main ingredient
+          ≤500g | ≥700 kcal | ≥30g protein | ≥10g fiber | ≥15g fat (±10%) | 3-4 ingredients
           {hasAnyMenus && <span className="menu-count-total"> | {menus.length} menus</span>}
         </p>
 

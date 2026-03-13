@@ -1,19 +1,31 @@
 /**
  * Menu Optimizer - Server-side calculation
- * New approach: One menu per ingredient, with diversity scoring
+ * New approach: Minimum nutrition targets, maximum weight limit
+ * Lower weight is better while meeting all nutritional minimums
  */
 
-// Constants
-export const TARGET_WEIGHT = 500; // grams
-export const TARGET_PROTEIN = 30; // grams
-export const TARGET_CALORIES = 700; // kcal
-export const TARGET_FAT = 20; // grams
-export const PROTEIN_TOLERANCE = 0.10; // ±10%
-export const CALORIES_TOLERANCE = 0.10; // ±10%
-export const FAT_TOLERANCE = 0.20; // ±20%
-export const MAX_INGREDIENTS = 5;
+// Minimum nutritional requirements
+export const MIN_CALORIES = 700; // kcal
+export const MIN_PROTEIN = 30; // grams
+export const MIN_FIBER = 10; // grams
+export const MIN_FAT = 15; // grams
+
+// Maximum weight limit
+export const MAX_WEIGHT = 500; // grams
+
+// Tolerance: 10% below for nutrition, 10% above for weight
+export const TOLERANCE = 0.10;
+
+// Derived limits with tolerance
+export const MIN_CALORIES_WITH_TOLERANCE = MIN_CALORIES * (1 - TOLERANCE); // 630 kcal
+export const MIN_PROTEIN_WITH_TOLERANCE = MIN_PROTEIN * (1 - TOLERANCE); // 27g
+export const MIN_FIBER_WITH_TOLERANCE = MIN_FIBER * (1 - TOLERANCE); // 9g
+export const MIN_FAT_WITH_TOLERANCE = MIN_FAT * (1 - TOLERANCE); // 13.5g
+export const MAX_WEIGHT_WITH_TOLERANCE = MAX_WEIGHT * (1 + TOLERANCE); // 550g
+
+export const MAX_INGREDIENTS = 4;
 export const MIN_INGREDIENTS = 3;
-export const MIN_MAIN_INGREDIENT_WEIGHT = 80; // Main ingredient must have at least 80g
+export const MIN_MAIN_INGREDIENT_WEIGHT = 50; // Main ingredient must have at least 50g
 
 export function calculateNutrients(foods, weights) {
   let totalCalories = 0;
@@ -57,43 +69,63 @@ export function generateCombinations(arr, minSize, maxSize) {
   return results;
 }
 
-export function findOptimalWeights(foods, targetWeight, targetCalories, targetProtein) {
+/**
+ * Find optimal weights that meet all nutritional minimums with minimum total weight
+ * Uses iterative optimization to find the lightest menu that meets requirements
+ */
+export function findOptimalWeights(foods) {
   const n = foods.length;
 
-  // Start with equal weight distribution
-  let weights = foods.map(() => targetWeight / n);
+  // Start with minimum weights (10g each)
+  let weights = foods.map(() => 10);
 
-  // Iteratively adjust to optimize for both calories and protein
-  for (let iter = 0; iter < 100; iter++) {
+  // Iteratively increase weights to meet nutritional requirements
+  for (let iter = 0; iter < 200; iter++) {
     const nutrients = calculateNutrients(foods, weights);
-    const proteinError = targetProtein - nutrients.protein;
+    const totalWeight = weights.reduce((a, b) => a + b, 0);
 
-    if (Math.abs(proteinError) < 0.5) break;
-
-    // Find foods with highest and lowest protein density
-    const proteinDensity = foods.map(f => f.protein);
-    const maxProteinIdx = proteinDensity.indexOf(Math.max(...proteinDensity));
-    const minProteinIdx = proteinDensity.indexOf(Math.min(...proteinDensity));
-
-    // Adjust weights to get closer to protein target
-    const adjustment = Math.min(20, Math.abs(proteinError) * 3);
-
-    if (proteinError > 0) {
-      // Need more protein - increase high protein food, decrease low protein
-      weights[maxProteinIdx] += adjustment;
-      weights[minProteinIdx] -= adjustment;
-    } else {
-      // Need less protein - decrease high protein food, increase low protein
-      weights[maxProteinIdx] -= adjustment;
-      weights[minProteinIdx] += adjustment;
+    // Check if we exceed max weight
+    if (totalWeight > MAX_WEIGHT_WITH_TOLERANCE) {
+      return null; // Can't make a valid menu with this combination
     }
 
-    // Ensure minimum weights
-    weights = weights.map(w => Math.max(20, w));
+    // Check which requirements are not met
+    const needMoreCalories = nutrients.calories < MIN_CALORIES_WITH_TOLERANCE;
+    const needMoreProtein = nutrients.protein < MIN_PROTEIN_WITH_TOLERANCE;
+    const needMoreFiber = nutrients.fiber < MIN_FIBER_WITH_TOLERANCE;
+    const needMoreFat = nutrients.fat < MIN_FAT_WITH_TOLERANCE;
 
-    // Normalize to target weight
-    const totalWeight = weights.reduce((a, b) => a + b, 0);
-    weights = weights.map(w => (w / totalWeight) * targetWeight);
+    // If all requirements are met, we're done
+    if (!needMoreCalories && !needMoreProtein && !needMoreFiber && !needMoreFat) {
+      break;
+    }
+
+    // Find the best food to increase based on what's needed most
+    let bestIdx = 0;
+    let bestScore = -Infinity;
+
+    for (let i = 0; i < n; i++) {
+      const food = foods[i];
+      let score = 0;
+
+      // Score based on how well this food helps meet deficiencies
+      if (needMoreCalories) score += food.calories / 100;
+      if (needMoreProtein) score += food.protein * 2; // Prioritize protein
+      if (needMoreFiber) score += food.fiber * 1.5;
+      if (needMoreFat) score += food.fat;
+
+      // Prefer foods with higher nutrient density (more nutrition per gram)
+      const density = (food.calories + food.protein * 4 + food.fiber * 2 + food.fat * 2) / 100;
+      score += density * 0.5;
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestIdx = i;
+      }
+    }
+
+    // Increase the best food's weight
+    weights[bestIdx] += 10;
   }
 
   // Round weights to nearest 10g
@@ -102,32 +134,48 @@ export function findOptimalWeights(foods, targetWeight, targetCalories, targetPr
   // Ensure minimum 10g per ingredient
   weights = weights.map(w => Math.max(10, w));
 
-  // Adjust to ensure total is exactly targetWeight
-  const diff = targetWeight - weights.reduce((a, b) => a + b, 0);
-  if (diff !== 0) {
-    const maxIdx = weights.indexOf(Math.max(...weights));
-    weights[maxIdx] += diff;
-  }
-
   return weights;
 }
 
-export function scoreMenu(nutrients, targetCalories, targetProtein) {
-  const calorieDeviation = Math.abs(nutrients.calories - targetCalories) / targetCalories;
-  const proteinDeviation = Math.abs(nutrients.protein - targetProtein) / targetProtein;
-  const fatDeviation = Math.abs(nutrients.fat - TARGET_FAT) / TARGET_FAT;
+/**
+ * Score a menu based on how well it meets requirements
+ * Higher score = better menu
+ * Prefers: lighter weight, more nutrition above minimums
+ */
+export function scoreMenu(nutrients, totalWeight) {
+  // Base score starts at 1
+  let score = 1;
 
-  const fiberScore = Math.min(nutrients.fiber / 30, 1);
-  const fatScore = 1 - Math.min(fatDeviation, 1);
+  // Penalty for exceeding max weight (heavier = worse)
+  // Weight score: 1.0 at 0g, 0.5 at MAX_WEIGHT, 0 at MAX_WEIGHT_WITH_TOLERANCE
+  const weightScore = Math.max(0, 1 - (totalWeight / MAX_WEIGHT_WITH_TOLERANCE));
 
-  const accuracyScore = 1 - (calorieDeviation * 0.4 + proteinDeviation * 0.4 + fatDeviation * 0.2);
+  // Bonus for exceeding nutritional minimums
+  const calorieBonus = Math.max(0, (nutrients.calories - MIN_CALORIES) / MIN_CALORIES) * 0.1;
+  const proteinBonus = Math.max(0, (nutrients.protein - MIN_PROTEIN) / MIN_PROTEIN) * 0.15;
+  const fiberBonus = Math.max(0, (nutrients.fiber - MIN_FIBER) / MIN_FIBER) * 0.15;
+  const fatBonus = Math.max(0, (nutrients.fat - MIN_FAT) / MIN_FAT) * 0.1;
 
-  return (accuracyScore * 0.6) + (fiberScore * 0.25) + (fatScore * 0.15);
+  // Combined score: weight is most important (lighter = better), then nutrition bonuses
+  score = (weightScore * 0.5) + (calorieBonus + proteinBonus + fiberBonus + fatBonus) + 0.5;
+
+  return Math.min(1, Math.max(0, score));
+}
+
+/**
+ * Check if a menu meets all nutritional requirements
+ */
+export function meetsRequirements(nutrients, totalWeight) {
+  return (
+    nutrients.calories >= MIN_CALORIES_WITH_TOLERANCE &&
+    nutrients.protein >= MIN_PROTEIN_WITH_TOLERANCE &&
+    nutrients.fiber >= MIN_FIBER_WITH_TOLERANCE &&
+    nutrients.fat >= MIN_FAT_WITH_TOLERANCE &&
+    totalWeight <= MAX_WEIGHT_WITH_TOLERANCE
+  );
 }
 
 // Incompatible protein type combinations
-// poultry cannot mix with seafood or meat
-// meat cannot mix with seafood
 const INCOMPATIBLE_TYPES = [
   ['poultry', 'seafood'],
   ['poultry', 'meat'],
@@ -154,11 +202,6 @@ function hasIncompatibleProteins(foods) {
  * Diversity is encouraged by penalizing frequently-used ingredients
  */
 export function findMenuForIngredient(targetFood, allFoods, combinations, ingredientUsageCount) {
-  const minProtein = TARGET_PROTEIN * (1 - PROTEIN_TOLERANCE);
-  const maxProtein = TARGET_PROTEIN * (1 + PROTEIN_TOLERANCE);
-  const minCalories = TARGET_CALORIES * (1 - CALORIES_TOLERANCE);
-  const maxCalories = TARGET_CALORIES * (1 + CALORIES_TOLERANCE);
-
   const candidateMenus = [];
 
   for (const foods of combinations) {
@@ -169,9 +212,16 @@ export function findMenuForIngredient(targetFood, allFoods, combinations, ingred
     // Check for incompatible proteins
     if (hasIncompatibleProteins(foods)) continue;
 
-    const weights = findOptimalWeights(foods, TARGET_WEIGHT, TARGET_CALORIES, TARGET_PROTEIN);
+    const weights = findOptimalWeights(foods);
+
+    // Skip if no valid weights found
+    if (!weights) continue;
+
     const nutrients = calculateNutrients(foods, weights);
     const totalWeight = weights.reduce((a, b) => a + b, 0);
+
+    // Check if meets all requirements
+    if (!meetsRequirements(nutrients, totalWeight)) continue;
 
     // Target food must have the highest weight (be the main ingredient)
     const maxWeight = Math.max(...weights);
@@ -180,35 +230,29 @@ export function findMenuForIngredient(targetFood, allFoods, combinations, ingred
     // Target food must have at least minimum weight
     if (weights[targetIndex] < MIN_MAIN_INGREDIENT_WEIGHT) continue;
 
-    // Check all constraints
-    if (totalWeight === TARGET_WEIGHT &&
-        nutrients.calories >= minCalories && nutrients.calories <= maxCalories &&
-        nutrients.protein >= minProtein && nutrients.protein <= maxProtein) {
+    const baseScore = scoreMenu(nutrients, totalWeight);
 
-      const baseScore = scoreMenu(nutrients, TARGET_CALORIES, TARGET_PROTEIN);
-
-      // Calculate diversity penalty based on how often other ingredients have been used
-      let diversityPenalty = 0;
-      for (const food of foods) {
-        if (food.name_en === targetFood.name_en) continue; // Don't penalize the main ingredient
-        const usageCount = ingredientUsageCount.get(food.name_en) || 0;
-        diversityPenalty += usageCount * 0.03; // 3% penalty per previous usage
-      }
-
-      const adjustedScore = Math.max(0, baseScore - diversityPenalty);
-
-      candidateMenus.push({
-        items: foods.map((food, i) => ({
-          ...food,
-          weight: weights[i],
-        })),
-        totalWeight: Math.round(totalWeight),
-        nutrients,
-        score: baseScore,
-        adjustedScore,
-        mainIngredient: targetFood.name_vi,
-      });
+    // Calculate diversity penalty based on how often other ingredients have been used
+    let diversityPenalty = 0;
+    for (const food of foods) {
+      if (food.name_en === targetFood.name_en) continue;
+      const usageCount = ingredientUsageCount.get(food.name_en) || 0;
+      diversityPenalty += usageCount * 0.03;
     }
+
+    const adjustedScore = Math.max(0, baseScore - diversityPenalty);
+
+    candidateMenus.push({
+      items: foods.map((food, i) => ({
+        ...food,
+        weight: weights[i],
+      })),
+      totalWeight: Math.round(totalWeight),
+      nutrients,
+      score: baseScore,
+      adjustedScore,
+      mainIngredient: targetFood.name_vi,
+    });
   }
 
   // Select the best menu (highest adjusted score)
@@ -253,27 +297,25 @@ export function findMenusPerIngredient(allFoods) {
 
 // Legacy exports for backward compatibility with tests
 export const NUM_RESULTS = 10;
+export const TARGET_WEIGHT = MAX_WEIGHT;
+export const TARGET_CALORIES = MIN_CALORIES;
+export const TARGET_PROTEIN = MIN_PROTEIN;
+export const CALORIES_TOLERANCE = TOLERANCE;
+export const PROTEIN_TOLERANCE = TOLERANCE;
 
 export function findOptimalMenus(allFoods) {
-  const minProtein = TARGET_PROTEIN * (1 - PROTEIN_TOLERANCE);
-  const maxProtein = TARGET_PROTEIN * (1 + PROTEIN_TOLERANCE);
-  const minCalories = TARGET_CALORIES * (1 - CALORIES_TOLERANCE);
-  const maxCalories = TARGET_CALORIES * (1 + CALORIES_TOLERANCE);
-
   const validMenus = [];
-
   const combinations = generateCombinations(allFoods, MIN_INGREDIENTS, MAX_INGREDIENTS);
 
   for (const foods of combinations) {
-    const weights = findOptimalWeights(foods, TARGET_WEIGHT, TARGET_CALORIES, TARGET_PROTEIN);
+    const weights = findOptimalWeights(foods);
+    if (!weights) continue;
+
     const nutrients = calculateNutrients(foods, weights);
     const totalWeight = weights.reduce((a, b) => a + b, 0);
 
-    // Check all constraints: weight, calories, protein
-    if (totalWeight === TARGET_WEIGHT &&
-        nutrients.calories >= minCalories && nutrients.calories <= maxCalories &&
-        nutrients.protein >= minProtein && nutrients.protein <= maxProtein) {
-      const score = scoreMenu(nutrients, TARGET_CALORIES, TARGET_PROTEIN);
+    if (meetsRequirements(nutrients, totalWeight)) {
+      const score = scoreMenu(nutrients, totalWeight);
 
       validMenus.push({
         items: foods.map((food, i) => ({
