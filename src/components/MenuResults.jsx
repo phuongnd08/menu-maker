@@ -122,14 +122,26 @@ function MenuResults({ menus, isCalculating, progress, isFromCache, onRecalculat
                   ))}
                 </div>
 
-                <div className="menu-totals compact">
-                  <div className="total-row">
-                    <span>{menu.nutrients.calories} kcal</span>
-                    <span>{menu.nutrients.protein}g protein</span>
+                <div className="menu-nutrients">
+                  <div className="nutrient-item">
+                    <span className="nutrient-label">Cal</span>
+                    <span className="nutrient-value">{menu.nutrients.calories}</span>
+                    <span className="nutrient-percent">{Math.round(menu.nutrients.calories / 700 * 100)}%</span>
                   </div>
-                  <div className="total-row secondary">
-                    <span>{menu.nutrients.fiber}g fiber</span>
-                    <span>{menu.nutrients.fat}g fat</span>
+                  <div className="nutrient-item">
+                    <span className="nutrient-label">Protein</span>
+                    <span className="nutrient-value">{menu.nutrients.protein}g</span>
+                    <span className="nutrient-percent">{Math.round(menu.nutrients.protein / 30 * 100)}%</span>
+                  </div>
+                  <div className="nutrient-item">
+                    <span className="nutrient-label">Fiber</span>
+                    <span className="nutrient-value">{menu.nutrients.fiber}g</span>
+                    <span className="nutrient-percent">{Math.round(menu.nutrients.fiber / 10 * 100)}%</span>
+                  </div>
+                  <div className="nutrient-item">
+                    <span className="nutrient-label">Fat</span>
+                    <span className="nutrient-value">{menu.nutrients.fat}g</span>
+                    <span className="nutrient-percent">{Math.round(menu.nutrients.fat / 15 * 100)}%</span>
                   </div>
                 </div>
               </div>
