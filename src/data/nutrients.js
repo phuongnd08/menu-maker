@@ -1,5 +1,6 @@
 export const nutrientsData = {
   grains_starches: [
+    { name_vi: "Yến mạch khô", name_en: "Oats (dry)", calories: 389, protein: 16.9, fiber: 10.6, fat: 6.9, source: "USDA" },
     { name_vi: "Cơm trắng", name_en: "White Rice (cooked)", calories: 130, protein: 2.7, fiber: 0.4, fat: 0.3, source: "USDA" },
     { name_vi: "Khoai lang", name_en: "Sweet Potato (cooked)", calories: 76, protein: 1.4, fiber: 2.5, fat: 0.1, source: "USDA" },
     { name_vi: "Khoai tây", name_en: "Potato (boiled)", calories: 86, protein: 1.7, fiber: 2.0, fat: 0.1, source: "USDA" },
@@ -80,10 +81,15 @@ export const nutrientsData = {
     { name_vi: "Dưa hấu", name_en: "Watermelon", calories: 30, protein: 0.6, fiber: 0.4, fat: 0.2, source: "USDA" },
     { name_vi: "Thanh long", name_en: "Dragon Fruit", calories: 50, protein: 1.1, fiber: 3.0, fat: 0.4, source: "USDA" },
     { name_vi: "Dưa gang", name_en: "Melon", calories: 34, protein: 0.8, fiber: 0.9, fat: 0.2, source: "USDA" },
+    { name_vi: "Mít tươi", name_en: "Jackfruit (fresh)", calories: 95, protein: 1.7, fiber: 1.5, fat: 0.6, source: "USDA" },
+  ],
+  sweeteners: [
+    { name_vi: "Mật ong", name_en: "Honey", calories: 304, protein: 0.3, fiber: 0.2, fat: 0, source: "USDA" },
   ],
   oils: [
     { name_vi: "Dầu dừa", name_en: "Coconut Oil", calories: 862, protein: 0, fiber: 0, fat: 100, source: "USDA" },
     { name_vi: "Dầu olive", name_en: "Olive Oil", calories: 884, protein: 0, fiber: 0, fat: 100, source: "USDA" },
+    { name_vi: "Dầu mè", name_en: "Sesame Oil", calories: 884, protein: 0, fiber: 0, fat: 100, source: "USDA" },
   ],
 };
 
@@ -95,6 +101,7 @@ export const categoryMeta = {
   vegetables: { name: "Rau củ / Vegetables" },
   fruits: { name: "Trái cây / Fruits" },
   oils: { name: "Dầu / Oils" },
+  sweeteners: { name: "Chất ngọt / Sweeteners" },
 };
 
 export function getAllFoods() {

@@ -71,6 +71,7 @@ export const MAX_WEIGHT_PROTEIN_POWDER = 30; // Protein powder max 30g per servi
  */
 export function getMinWeight(food) {
   if (food.category === 'oils') return MIN_WEIGHT_OIL;
+  if (food.category === 'sweeteners') return MIN_WEIGHT_OIL; // Sweeteners can be as low as 10g
   if (food.proteinType === 'powder') return 10; // Protein powder min 10g
   return MIN_WEIGHT_DEFAULT;
 }
